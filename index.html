@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Disease Awareness ChatBot</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0; padding: 0; box-sizing: border-box;
+      font-family: "Poppins", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex; justify-content: center; align-items: center;
+      background: linear-gradient(135deg, #667eea, #764ba2, #ff758c);
+      background-size: 400% 400%;
+      animation: gradientBG 10s ease infinite;
+    }
+
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .container {
+      width: 90%;
+      max-width: 700px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 30px;
+      color: #fff;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2.2rem;
+      margin-bottom: 20px;
+      color: #fff;
+      text-shadow: 0 0 10px rgba(255,255,255,0.3);
+    }
+
+    .input-area {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      flex: 1;
+      padding: 12px 15px;
+      border: none;
+      border-radius: 10px;
+      outline: none;
+      font-size: 1rem;
+    }
+
+    button {
+      background: linear-gradient(135deg, #ff758c, #ff7eb3);
+      border: none;
+      padding: 12px 18px;
+      border-radius: 10px;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(255, 118, 168, 0.6);
+    }
+
+    .response-box {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 15px;
+      min-height: 150px;
+      max-height: 400px;
+      overflow-y: auto;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      font-size: 1rem;
+    }
+
+    .response-box::-webkit-scrollbar {
+      width: 8px;
+    }
+    .response-box::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.4);
+      border-radius: 6px;
+    }
+
+    footer {
+      margin-top: 15px;
+      text-align: center;
+      font-size: 0.85rem;
+      opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🩺 Disease Awareness ChatBot</h1>
+    <div class="input-area">
+      <input type="text" id="cityInput" placeholder="Enter a city name..." />
+      <button onclick="getAwareness()">Get Info</button>
+      <button type="button" id="micBtn">🎤</button>
+    </div>
+    <div class="response-box" id="responseBox">
+      <em>Results will appear here...</em>
+    </div>
+    <footer>Stay Safe 🌍 | Powered by AI</footer>
+  </div>
+
+  <script>
+    async function getAwareness() {
+      const city = document.getElementById("cityInput").value.trim();
+      const responseBox = document.getElementById("responseBox");
+
+      if (!city) {
+        alert("Please enter a city name!");
+        return;
+      }
+
+      responseBox.innerHTML = "<em>Loading awareness info for " + city + "...</em>";
+
+      const response = await fetch("/get_awareness", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ city: city })
+      });
+
+      if (!response.ok) {
+        responseBox.innerHTML = "<span style='color:red;'>Error fetching data.</span>";
+        return;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      responseBox.innerHTML = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        responseBox.innerHTML += decoder.decode(value, { stream: true });
+        responseBox.scrollTop = responseBox.scrollHeight;
+      }
+    }
+
+    document.getElementById("micBtn").onclick = function() {
+      if (!("webkitSpeechRecognition" in window || "SpeechRecognition" in window)) {
+        alert("Speech recognition not supported in your browser.");
+        return;
+      }
+      const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      recognition.onresult = function(event) {
+        document.getElementById("cityInput").value = event.results[0][0].transcript;
+      };
+      recognition.start();
+    };
+  </script>
+</body>
+</html>
